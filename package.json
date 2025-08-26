@@ -1,0 +1,58 @@
+{
+  "name": "fireprotection",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "homepage": "./",
+  "author": {
+    "name": "FireProtection Team",
+    "email": "support@fireprotection.com"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "electron": "wait-on tcp:5173 && cross-env IS_DEV=true electron .",
+    "electron:pack": "electron-builder",
+    "electron:dev": "concurrently -k \"cross-env BROWSER=none npm run dev\" \"npm run electron\"",
+    "electron:pack:win": "electron-builder --win",
+    "electron:pack:mac": "electron-builder --mac",
+    "electron:pack:linux": "electron-builder --linux",
+    "electron:build": "cross-env ELECTRON=true npm run build && electron-builder",
+    "electron:build:win": "cross-env ELECTRON=true npm run build && electron-builder --win",
+    "electron:build:mac": "cross-env ELECTRON=true npm run build && electron-builder --mac",
+    "electron:build:linux": "cross-env ELECTRON=true npm run build && electron-builder --linux",
+    "prepare:linux:arm64": "node -e \"const fs = require('fs'); const path = require('path'); const src = path.join(__dirname, 'scripts', 'linux-arm64-start.sh'); const dest = path.join(__dirname, 'dist', 'linux-arm64-start.sh'); fs.mkdirSync(path.dirname(dest), {recursive: true}); fs.copyFileSync(src, dest); console.log('Linux ARM64 启动脚本已复制');\"",
+    "electron:build:linux:arm64": "npm run prepare:linux:arm64 && cross-env ELECTRON=true npm run build && electron-builder --linux --arm64",
+    "electron:build:win:arm64": "cross-env ELECTRON=true npm run build && electron-builder --win --arm64",
+    "electron:build:mac:arm64": "cross-env ELECTRON=true npm run build && electron-builder --mac --arm64",
+    "electron:build:linux:wsl": "wsl npm run build && wsl npx electron-builder --linux",
+    "build:linux:remote": "node scripts/build-linux-remote.cjs",
+    "build:linux:docker": "docker build -t fireprotection-builder . && docker run --rm -v \"${PWD}:/workspace\" fireprotection-builder"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^4.0.0",
+    "concurrently": "^9.2.0",
+    "cross-env": "^7.0.3",
+    "electron": "^37.3.1",
+    "electron-builder": "^26.0.12",
+    "sass": "^1.90.0",
+    "terser": "^5.43.1",
+    "vite": "^4.0.0",
+    "vue": "^3.2.45",
+    "wait-on": "^8.0.4"
+  },
+  "dependencies": {
+    "axios": "^1.11.0",
+    "element-plus": "^2.10.7",
+    "express": "^5.1.0",
+    "flv.js": "^1.6.2",
+    "hls.js": "^1.6.10",
+    "html2canvas": "^1.4.1",
+    "mqtt": "^5.14.0",
+    "pinia": "^2.0.28",
+    "vue": "^3.2.45",
+    "vue-router": "^4.1.6"
+  }
+}

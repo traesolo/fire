@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOM操作测试</title>
+    <style>
+        .monitor-container {
+            width: 484px;
+            height: 275px;
+            border: 2px solid #333;
+            margin: 20px;
+            position: relative;
+            background: #000;
+        }
+        
+        .monitor-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .controls {
+            margin: 20px;
+        }
+        
+        button {
+            margin: 5px;
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+        
+        .log {
+            margin: 20px;
+            padding: 10px;
+            background: #f0f0f0;
+            border: 1px solid #ccc;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <h1>DOM操作和视频播放测试</h1>
+    
+    <div class="controls">
+        <button onclick="testLeftVideo()">测试左侧视频播放</button>
+        <button onclick="testRightVideo()">测试右侧视频播放</button>
+        <button onclick="testDOMQuery()">测试DOM查询</button>
+        <button onclick="clearLog()">清空日志</button>
+    </div>
+    
+    <div id="monitor-left" class="monitor-container">
+        <div style="color: white; text-align: center; line-height: 275px;">左侧监控区域</div>
+    </div>
+    
+    <div id="monitor-right" class="monitor-container">
+        <div style="color: white; text-align: center; line-height: 275px;">右侧监控区域</div>
+    </div>
+    
+    <div id="log" class="log"></div>
+    
+    <script>
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toISOString();
+            logDiv.innerHTML += `[${timestamp}] ${message}<br>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(message);
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+        
+        async function testDOMQuery() {
+            log('🔍 开始DOM查询测试');
+            
+            const leftContainer = document.querySelector('#monitor-left');
+            const rightContainer = document.querySelector('#monitor-right');
+            
+            log(`左侧容器: ${!!leftContainer}`);
+            log(`右侧容器: ${!!rightContainer}`);
+            log(`所有monitor元素数量: ${document.querySelectorAll('[id*="monitor"]').length}`);
+            log(`文档状态: ${document.readyState}`);
+        }
+        
+        async function playVideoInArea(position, videoUrl) {
+            log(`🎬 开始在${position}区域播放视频: ${videoUrl}`);
+            
+            try {
+                // 等待DOM更新
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                let containerElement = null;
+                let videoElement = null;
+                let retryCount = 0;
+                const maxRetries = 15;
+                
+                // 获取容器元素
+                while (retryCount < maxRetries && !containerElement) {
+                    try {
+                        containerElement = document.querySelector(`#monitor-${position}`);
+                        log(`🔍 第${retryCount + 1}次DOM查询结果: selector=#monitor-${position}, found=${!!containerElement}, allMonitorElements=${document.querySelectorAll('[id*="monitor"]').length}, documentReady=${document.readyState}`);
+                        
+                        if (!containerElement) {
+                            log(`⏳ 第${retryCount + 1}次尝试获取${position}区域容器元素...`);
+                            await new Promise(resolve => setTimeout(resolve, 200));
+                            retryCount++;
+                        }
+                    } catch (error) {
+                        log(`❌ 获取容器元素时出错: ${error.message}`);
+                        await new Promise(resolve => setTimeout(resolve, 200));
+                        retryCount++;
+                    }
+                }
+                
+                if (!containerElement) {
+                    log(`❌ 经过${maxRetries}次尝试仍未找到${position}区域容器元素`);
+                    return;
+                }
+                
+                // 清空容器并创建video元素
+                containerElement.innerHTML = '';
+                
+                const video = document.createElement('video');
+                video.width = 484;
+                video.height = 275;
+                video.autoplay = true;
+                video.muted = true;
+                video.controls = true;
+                video.style.objectFit = 'cover';
+                video.style.width = '100%';
+                video.style.height = '100%';
+                
+                // 设置视频源
+                video.src = videoUrl;
+                
+                // 添加事件监听器
+                video.onloadstart = () => log(`📺 ${position}区域视频开始加载`);
+                video.oncanplay = () => log(`✅ ${position}区域视频可以播放`);
+                video.onplay = () => log(`▶️ ${position}区域视频开始播放`);
+                video.onended = () => log(`⏹️ ${position}区域视频播放结束`);
+                video.onerror = (e) => log(`❌ ${position}区域视频播放错误: ${e.message || '未知错误'}`);
+                
+                // 添加到容器
+                try {
+                    containerElement.appendChild(video);
+                    log(`✅ 成功将video元素添加到${position}区域容器`);
+                } catch (e) {
+                    log(`❌ 添加video元素到${position}区域容器失败: ${e.message}`);
+                    return;
+                }
+                
+                // 尝试播放
+                try {
+                    await video.play();
+                    log(`🎵 ${position}区域视频播放成功`);
+                } catch (playError) {
+                    log(`⚠️ ${position}区域视频自动播放失败: ${playError.message}`);
+                }
+                
+            } catch (error) {
+                log(`❌ ${position}区域播放视频失败: ${error.message}`);
+            }
+        }
+        
+        function testLeftVideo() {
+            playVideoInArea('left', '/static/vid/miehuoqi.mp4');
+        }
+        
+        function testRightVideo() {
+            playVideoInArea('right', '/static/vid/shuiqiang.mp4');
+        }
+        
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            log('📄 页面DOM加载完成');
+            testDOMQuery();
+        });
+        
+        window.addEventListener('load', function() {
+            log('🌐 页面完全加载完成');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+name: Build Linux App (Multi-Arch)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [x64, arm64]
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: Install system dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libnss3-dev libatk-bridge2.0-dev libdrm2 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libxss1 libasound2-dev
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Build Linux app (${{ matrix.arch }})
+      run: npm run electron:build:linux -- --${{ matrix.arch }}
+      env:
+        npm_config_target_arch: ${{ matrix.arch }}
+        npm_config_target_platform: linux
+        npm_config_arch: ${{ matrix.arch }}
+    
+    - name: Upload artifacts (${{ matrix.arch }})
+      uses: actions/upload-artifact@v4
+      with:
+        name: linux-${{ matrix.arch }}-app-${{ github.sha }}
+        path: |
+          dist-electron/*${{ matrix.arch }}*.tar.gz
+          dist-electron/*${{ matrix.arch }}*.AppImage
+          dist-electron/*${{ matrix.arch }}*.deb
+        retention-days: 30
+    
+    - name: Create Release (on tag)
+      if: startsWith(github.ref, 'refs/tags/')
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          dist-electron/*${{ matrix.arch }}*.tar.gz
+          dist-electron/*${{ matrix.arch }}*.AppImage
+          dist-electron/*${{ matrix.arch }}*.deb
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
